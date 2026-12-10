@@ -1,0 +1,20 @@
+[package]
+name = "market-blitz"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "market_blitz"
+
+[features]
+no-entrypoint = []
+no-idl = []
+cpi = ["no-entrypoint"]
+default = []
+
+[dependencies]
+# Draft versions, from the MagicBlock docs / public skill (SDK 0.18.x,
+# Anchor 0.32.1, Rust 1.85.0). NOT compiled — see README.md.
+anchor-lang = "0.32.1"
+ephemeral-rollups-sdk = "0.18"
