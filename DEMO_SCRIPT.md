@@ -2,15 +2,12 @@
 
 Target: under 3 minutes, ~400 words of narration. Record the screen
 at 1920×1080 while playing one game (or the first round + the commit
-flow). No face cam needed; voiceover only. This script is written for
-the demo video to be recorded in the build window (15–22 Dec) — the
-video does not exist yet.
+flow). No face cam needed; voiceover only.
 
 ## 0:00–0:20 — Hook + what it is
 
-> "This is Market Blitz — Play the Market, my entry for Solana Blitz
-> v11. It's a real-time prediction game on Solana: you call SOL, BONK
-> and JUP up or down in sixty-second rounds, and every round settles
+> "This is Market Blitz — Play the Market. It's a real-time prediction
+> game on Solana: you call SOL, BONK and JUP up or down in sixty-second rounds, and every round settles
 > on the live market price. No wallet, no real money — virtual
 > bankroll, real data."
 
@@ -47,7 +44,7 @@ start → end price).
 > score and bankroll, and the score lands on the local leaderboard.
 > In this build the rollup session is simulated locally — the panel
 > says so — because the on-chain program is still a draft. The plan
-> for the build window is in the repo: an Anchor program that
+> is in the repo: an Anchor program that
 > delegates the session to a MagicBlock Ephemeral Rollup on devnet,
 > runs predictions gasless inside it, and commits the final score
 > back to Solana."

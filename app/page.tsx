@@ -626,7 +626,7 @@ export default function Home() {
           <li>After 5 rounds the session commits: a local commit receipt is produced and your score joins the local leaderboard. In the on-chain build (see docs/MAGICBLOCK.md) the same receipt would be committed to Solana from the Ephemeral Rollup.</li>
         </ol>
         <p className="mt-2 text-xs text-slate-500">
-          Built by MD Faysal Howlader (DevFaysal) for Solana Blitz v11. Pricing/risk
+          Built by MD Faysal Howlader (DevFaysal). Pricing/risk
           code reused from Long Tail Lens (CoinGecko API × Solana). Virtual money
           only — nothing here is a real trade and nothing is financial advice.
         </p>

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Market Blitz — Play the Market | Solana Blitz v11",
+  title: "Market Blitz — Play the Market",
   description:
-    "A real-time Solana market prediction game for Solana Blitz v11 (MagicBlock): live CoinGecko prices for SOL, BONK and JUP, risk scores, 60-second rounds, virtual money only — no real trades, no funds moved.",
+    "A real-time Solana market prediction game: live CoinGecko prices for SOL, BONK and JUP, risk scores, 60-second rounds, virtual money only — no real trades, no funds moved.",
 };
 
 export default function RootLayout({
@@ -28,7 +28,7 @@ export default function RootLayout({
                     Market Blitz
                   </p>
                   <p className="text-xs leading-tight text-slate-400">
-                    Play the Market — Solana Blitz v11 · MagicBlock
+                    Play the Market — live Solana prices · MagicBlock Ephemeral Rollups
                   </p>
                 </div>
               </div>
@@ -45,9 +45,9 @@ export default function RootLayout({
           <footer className="border-t border-ink-700/60 bg-ink-900/60">
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-1 px-4 py-4 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <p>
-                Market Blitz — built for Solana Blitz v11 (MagicBlock).
-                Virtual money only: no real trades, no wallet, no funds moved.
-                Not financial advice.
+                Market Blitz — a real-time Solana market prediction
+                game. Virtual money only: no real trades, no wallet, no
+                funds moved. Not financial advice.
               </p>
               <p>
                 Data by{" "}

@@ -1,10 +1,9 @@
 # Market Blitz — Play the Market
 
-A real-time Solana market prediction game built for **Solana Blitz v11
-(MagicBlock)**, theme **"Play the Market"**. Prepared 2026-12-10; the
-build window opens **15 Dec 2026** and submissions close **22 Dec 2026**
-— this repo is submission-ready except for the items in
-`SUBMISSION.md` (GitHub repo, deployment, demo video).
+A real-time Solana market prediction game. Call SOL, BONK and JUP up
+or down in 60-second rounds, stake virtual money, and settle every
+round on the **live CoinGecko price** — no wallet, no real trades, no
+funds moved.
 
 **Live demo (local):** `npm install && npm run build && npm run start`
 → http://localhost:3000
@@ -69,7 +68,6 @@ public/screenshots/   Real screenshots (1920x1080 + full-page), viewed
 scripts/              interaction-test.cjs (Playwright: plays a real game)
 docs/                 TEST_RESULTS.md, MAGICBLOCK.md
 DEMO_SCRIPT.md        ≤3 min demo narration
-SUBMISSION.md         Submission package for the 15 Dec window
 ```
 
 ## Run it
@@ -92,7 +90,7 @@ assertions, interaction test, screenshots).
 ## Credits
 
 Built by MD Faysal Howlader (GitHub `ajfaysal`, Superteam `DevFaysal`,
-X `@0xFaysalAI`) for Solana Blitz v11. Pricing/risk code reused from
+X `@0xFaysalAI`). Pricing/risk code reused from
 [Long Tail Lens](../long-tail/) (CoinGecko API × Solana). Data by
 [CoinGecko](https://www.coingecko.com) and
 [GeckoTerminal](https://www.geckoterminal.com).
