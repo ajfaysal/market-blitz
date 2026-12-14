@@ -89,7 +89,7 @@ assertions, interaction test, screenshots).
 
 ## Credits
 
-Built by MD Faysal Howlader (GitHub `ajfaysal`, Superteam `DevFaysal`,
+Built by DevFaysal (GitHub `ajfaysal`, Superteam `DevFaysal`,
 X `@0xFaysalAI`). Pricing/risk code reused from
 [Long Tail Lens](../long-tail/) (CoinGecko API × Solana). Data by
 [CoinGecko](https://www.coingecko.com) and
