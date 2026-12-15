@@ -11,10 +11,11 @@ name = "market_blitz"
 no-entrypoint = []
 no-idl = []
 cpi = ["no-entrypoint"]
+idl-build = ["anchor-lang/idl-build"]
 default = []
 
 [dependencies]
-# Draft versions, from the MagicBlock docs / public skill (SDK 0.18.x,
-# Anchor 0.32.1, Rust 1.85.0). NOT compiled — see README.md.
 anchor-lang = "0.32.1"
-ephemeral-rollups-sdk = "0.18"
+# 0.18.x targets the public ER validators (v1 line); anchor-compat
+# selects the Anchor >=0.28,<1.0 integration.
+ephemeral-rollups-sdk = { version = "0.18", features = ["anchor-compat"] }

@@ -1,0 +1,13 @@
+[features]
+seeds = false
+skip-lint = false
+
+[programs.devnet]
+market_blitz = "5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj"
+
+[provider]
+cluster = "devnet"
+wallet = ".devnet/wallet.json"
+
+[scripts]
+test = "node scripts/devnet-er-test.mjs"

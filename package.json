@@ -4,8 +4,11 @@
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
-  "description": "Market Blitz \u2014 Play the Market: a real-time Solana market prediction game. Live CoinGecko prices, risk scores, local leaderboard. Virtual money only, no real trades, no funds moved.",
+  "description": "Market Blitz — Play the Market: a real-time Solana market prediction game. Live CoinGecko prices, risk scores, local leaderboard. Virtual money only, no real trades, no funds moved.",
   "devDependencies": {
+    "@coral-xyz/anchor": "^0.32.1",
+    "@magicblock-labs/ephemeral-rollups-sdk": "^0.18.2",
+    "@solana/web3.js": "^1.99.0",
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",

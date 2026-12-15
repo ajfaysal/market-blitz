@@ -89,34 +89,54 @@ No paid credits, no paid account, no API key are required for devnet.
 
 **NOT done (honestly):**
 
-- No Anchor program is compiled or deployed. There is no Rust /
-  Anchor toolchain on the prep machine (`rustc`/`cargo` not found),
-  so the program is a draft, marked as such in its README and in
-  `lib.rs`.
+- The Anchor program is **compiled but not yet deployed** (updated
+  2026-12-15, see §5): `market_blitz.so` (375 KB) builds cleanly and
+  its IDL is generated, but deployment is blocked on devnet SOL —
+  every no-login faucet route is closed or drained (details in
+  `docs/ER_ATTEMPT_2026-12-15.md`).
 - No account is delegated on Solana, no transaction is sent, no
   wallet is connected. The game settles rounds off-chain on live
   CoinGecko prices (the same data the UI shows).
-- The `place_prediction` / `settle_round` flow is therefore a
-  simulation of the ER UX, not an ER integration. Nothing in the UI
-  or docs claims otherwise.
+- The `place_prediction` / `settle_round` flow in the web app is
+  therefore still a simulation of the ER UX, not a live ER
+  integration. Nothing in the UI or docs claims otherwise. The
+  on-chain program and the devnet test script
+  (`scripts/devnet-er-test.mjs`) are ready to run the real flow the
+  moment the devnet wallet is funded.
 
 ## 5. Build-window plan (15–22 Dec) to make it real
 
-1. Install Rust 1.85.0 + Solana 2.3.13 + Anchor 0.32.1 (versions from
-   the MagicBlock docs/skill).
-2. `anchor build` the draft program; fix compile errors (the draft
-   was written from docs, not compiled — expect a few).
-3. Fund a devnet wallet from the faucet (free test SOL).
-4. `anchor deploy --provider.cluster devnet`.
-5. Wire the frontend: replace the simulated session with real calls
-   — base connection `https://rpc.magicblock.app/devnet`, ER
-   connection `https://devnet.magicblock.app` (or the router), using
-   `@magicblock-labs/ephemeral-rollups-sdk` in the client.
-6. Test a full game on devnet: delegate → predict → settle/commit →
-   undelegate; verify the session account on Solana Explorer (devnet).
+Status after the 2026-12-15 attempt (full log:
+`docs/ER_ATTEMPT_2026-12-15.md`):
+
+1. ✅ Install Rust 1.85.0 + Solana 2.3.13 + Anchor 0.32.1 (prebuilt
+   Anchor binary). SBF builds use platform-tools v1.52 (rustc 1.89):
+   the v1.48 tools bundled with Solana 2.3.13 ship cargo 1.84, which
+   cannot parse current crates that require `edition2024`.
+2. ✅ Build the program. The draft's SDK calls were rewritten to the
+   real ephemeral-rollups-sdk 0.18 patterns (`#[ephemeral]` on the
+   program module, `#[delegate]` / `#[commit]` account contexts,
+   `MagicIntentBundleBuilder` for commit / commit-and-undelegate).
+   `market_blitz.so` (375 KB) compiles; IDL generated. Program ID:
+   `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj`.
+3. ⛔ Fund a devnet wallet from the faucet — **blocked**. The public
+   RPC airdrop faucet closed 2026-12-01 (HTTP 410); the official web
+   faucet now requires GitHub sign-in; the proof-of-work faucets are
+   drained. Devnet wallet `9TWw1e89jzjLkGyQWNWHM5coohJAV6b5eXshZAmQWtR2`
+   needs ~2.7 SOL (one 5 SOL request at faucet.solana.com covers it).
+4. ⏳ `anchor deploy --provider.cluster devnet` — attempted, fails
+   with insufficient funds until step 3 lands.
+5. ⏳ Wire the frontend to the real program (base
+   `https://rpc.magicblock.app/devnet`, ER
+   `https://devnet.magicblock.app`). The test client
+   (`scripts/devnet-er-test.mjs`) already implements the full flow
+   with `@magicblock-labs/ephemeral-rollups-sdk` 0.18; the web panel
+   keeps its honestly-labelled simulated mode until the flow is
+   verified live.
+6. ⏳ Test a full game on devnet: delegate → predict →
+   settle/commit → undelegate; verify on Solana Explorer (devnet).
 7. Keep the simulated mode as a fallback when the ER endpoint is
    unreachable (the panel already labels it as simulated).
 8. Record the demo video against the devnet build.
 
-Estimated cost: **0 SOL real money** (devnet only). Time: the Anchor
-program is the long pole — budget a day for toolchain + compile fixes.
+Estimated cost: **0 SOL real money** (devnet only).
