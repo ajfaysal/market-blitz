@@ -13,3 +13,16 @@ out/
 # misc
 *.log
 .DS_Store
+
+# anchor / rust build artifacts
+target/
+
+# vercel local link metadata
+.vercel/
+
+# anchor / solana — never commit build output or keys
+target/
+programs/target/
+.devnet/
+*.keypair.json
+.anchor/
