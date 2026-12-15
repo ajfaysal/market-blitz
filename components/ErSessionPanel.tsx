@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 /**
  * Ephemeral Rollup session panel — SIMULATED, local only.
  *
@@ -9,7 +11,20 @@
  * delegation: there is no Anchor program deployed and no wallet
  * connected in this build. Every label in the UI says so.
  * The real on-chain path is documented in docs/MAGICBLOCK.md.
+ *
+ * The one real network call here is a read-only status probe
+ * (/api/er-status) that pings the public MagicBlock devnet endpoints
+ * and shows their live slot + latency. It delegates nothing.
  */
+
+interface ErEndpointStatus {
+  name: string;
+  url: string;
+  ok: boolean;
+  slot: number | null;
+  latencyMs: number;
+  error?: string;
+}
 
 export type ErPhase = "idle" | "delegated" | "committed" | "undelegated";
 
@@ -54,6 +69,22 @@ export default function ErSessionPanel({
     moves.length > 0
       ? Math.round(moves.reduce((s, m) => s + m.latencyMs, 0) / moves.length)
       : null;
+
+  const [erStatus, setErStatus] = useState<ErEndpointStatus[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/er-status")
+      .then((r) => r.json())
+      .then((j) => {
+        if (!cancelled) setErStatus(j.endpoints ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setErStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   return (
     <section className="rounded-xl border border-ink-600 bg-ink-900 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,6 +138,31 @@ export default function ErSessionPanel({
           </dd>
         </div>
       </dl>
+
+      {erStatus && (
+        <div className="mt-3 rounded-lg border border-ink-600 bg-ink-800 p-2.5 text-xs">
+          <p className="font-semibold text-slate-200">
+            MagicBlock devnet endpoints (live, read-only check)
+          </p>
+          <ul className="mt-1.5 space-y-1 font-mono text-[11px] text-slate-300">
+            {erStatus.map((ep) => (
+              <li key={ep.url} className="flex flex-wrap justify-between gap-2">
+                <span>{ep.name}</span>
+                <span className={ep.ok ? "text-emerald-300" : "text-amber-300"}>
+                  {ep.ok
+                    ? `live · slot ${ep.slot?.toLocaleString()} · ${ep.latencyMs} ms`
+                    : `unreachable (${ep.error ?? "error"})`}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-[11px] text-slate-500">
+            Real slots from the public devnet endpoints. This check only
+            reads status — the session above stays simulated until the
+            Anchor program is deployed.
+          </p>
+        </div>
+      )}
 
       {moves.length > 0 && (
         <ul className="mt-3 max-h-32 space-y-1 overflow-y-auto text-xs">
