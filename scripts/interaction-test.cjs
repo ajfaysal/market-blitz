@@ -29,7 +29,7 @@ const CHROME =
   await page.waitForSelector("text=LIVE", { timeout: 30000 });
   // Wait for a real price to render (SOL card).
   await page.waitForFunction(
-    () => document.body.innerText.includes("$59") || document.body.innerText.includes("$60"),
+    () => /\$\d+\.\d{2}/.test(document.body.innerText),
     { timeout: 30000 },
   );
   console.log("live board loaded");
@@ -41,8 +41,8 @@ const CHROME =
 
   // Pick BONK card, DOWN, $500 stake, lock prediction.
   await page.getByRole("button", { name: "Pick this token" }).nth(1).click();
-  await page.getByRole("button", { name: /DOWN/ }).click();
-  await page.getByRole("button", { name: "$500", exact: true }).click();
+  await page.getByRole("group", { name: "Direction", exact: true }).getByRole("button", { name: "▼ DOWN", exact: true }).click();
+  await page.getByRole("group", { name: "Stake", exact: true }).getByRole("button", { name: "$500", exact: true }).click();
   await page.getByRole("button", { name: "Lock prediction" }).click();
   await page.waitForSelector("text=Prediction locked", { timeout: 10000 });
   console.log("prediction locked: BONK DOWN $500");
@@ -59,7 +59,7 @@ const CHROME =
 
   const body = await page.evaluate(() => document.body.innerText);
   const checks = {
-    hasReceipt: body.includes("Commit receipt"),
+    hasReceipt: body.includes("Commit receipt (local game)"),
     hasLeaderboardEntry: body.includes("Player") && body.includes("pts"),
     hasErMoves: body.includes("place prediction"),
     hasRoundResult: body.includes("Round 1:"),
