@@ -1,0 +1,1 @@
+Market Blitz — call SOL, BONK & JUP up or down in 60-second rounds, settled on live prices. Real-time prediction game with risk scores, a leaderboard, and game sessions running on MagicBlock Ephemeral Rollups. Virtual money only. Code: https://github.com/ajfaysal/market-blitz

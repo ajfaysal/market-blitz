@@ -26,3 +26,7 @@ programs/target/
 .devnet/
 *.keypair.json
 .anchor/
+
+# Demo video binary lives in the GitHub release (demo-v1)
+demo/*.mp4
+demo/work/
