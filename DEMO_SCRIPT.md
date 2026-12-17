@@ -42,12 +42,16 @@ start → end price).
 
 > "When the game ends, the session commits: a receipt with the final
 > score and bankroll, and the score lands on the local leaderboard.
-> In this build the rollup session is simulated locally — the panel
-> says so — because the on-chain program is still a draft. The plan
-> is in the repo: an Anchor program that
-> delegates the session to a MagicBlock Ephemeral Rollup on devnet,
-> runs predictions gasless inside it, and commits the final score
-> back to Solana."
+> The on-chain half is real: an Anchor program on Solana devnet
+> delegates the game-session account to a MagicBlock Ephemeral
+> Rollup, runs predictions gasless inside it, and commits the final
+> score back to Solana — here are the live transactions."
+>
+> [Fallback narration if the devnet deploy did not land — use
+> instead, honestly: "In this build the rollup session is simulated
+> locally — the panel says so. The Anchor program is compiled
+> against the MagicBlock SDK and sits in the repo; its devnet
+> deployment is pending faucet funding."]
 
 On screen: End game & commit → commit receipt JSON → leaderboard.
 Briefly show `docs/MAGICBLOCK.md` and `programs/market-blitz/`.

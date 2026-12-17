@@ -138,3 +138,29 @@ labelled as simulated until then.
    program ID + explorer evidence.
 5. If a step fails on-chain, record the exact error/logs here
    before changing code.
+
+## Resolution (2026-12-17)
+
+The funding blocker is resolved and the full flow has run live:
+
+- The MagicBlock devnet RPC (`https://rpc.magicblock.app/devnet`)
+  serves `requestAirdrop` (1 SOL per request), which funded the
+  deploy without the closed public faucets.
+- Program deployed on Solana devnet (sbpf v3):
+  `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj`, deploy tx
+  `4rDHCxQVZHPP84jDLvmPRgwccQ43GYozuMJKfdkv9RfTeFCVNFC3i6pWqSptZkGM1tJFFMFXFa6bbWugtqx6N5zH`.
+- Lifecycle executed and verified on both layers (proof session
+  `6T2ecaUnZJ7RRwsjRhf4s2YG8RrQejGSH7cehUqTgyTS`):
+  initialize `5Aojcgtrow68qKq2bvYr9XCB4mi5oZhSpU4vgULbRwq76ghkVpKvcPTUYB8hfLMuTwDhbc7PaaJShz9v9vMgeEFB`,
+  delegate `2puj4bPBGWNnbbt6BnEgKE7pemfLGGERszncm1MMSpgjVQ6nbAkWPPeBY8t62h995hTmkiqoQbeDCTZBipLpv1HC`,
+  place_prediction (ER) `WAcGx3Zst2kEWCQ9ptwyPDd4xPnJLwtjxErS22o6HR6NnENFtBo2BsRLwg1ekGoJSExvcopJDKxpCirhDhk41Su`,
+  settle+commit (ER) `B6rCtWAPwuyvjqPzSiUyNg74g6oMgFfw1TCt3qtxF9auLgSMZq2e1r94eT1R1KC9d3FbwxfNrPgt85CKDCdbfdH`,
+  undelegate (ER) `3gJS2NXAFuPnW77hsDYDgJ8Cc39EkXzRvr3G7WprbDMSjRLsuCBey92TET2WsbnhqRr2oBXqemhXB5dJNZfeaHzZ`.
+  A second round has since run and committed (bankroll $11,000,
+  score 240, 2 rounds won at last check).
+- The web app is wired to the program: the ER panel reads live
+  session state from both layers and can run a real on-chain round
+  from the browser. Static site published at
+  https://ajfaysal.github.io/market-blitz/. ER transactions are
+  linked with the explorer `cluster=custom&customUrl=` format
+  pointing at `https://devnet.magicblock.app`.

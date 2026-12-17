@@ -74,69 +74,64 @@ No paid credits, no paid account, no API key are required for devnet.
 
 ## 4. What this build does — and does NOT do
 
-**Done (working, tested):**
+**Done (working, tested — updated 2026-12-17):**
 
 - Full market game on live CoinGecko + GeckoTerminal data (see
   `docs/TEST_RESULTS.md` for real numbers).
-- An ER session panel that mirrors the real lifecycle locally and
-  labels itself **SIMULATED** everywhere: delegate → moves with
-  measured latency → commit receipt (JSON, `network:
-  "local-simulation"`, `onChainTx: null`) → undelegate.
-- A draft Anchor program (`programs/market-blitz/`) showing the
-  intended on-chain design: `initialize_session`,
-  `delegate_session`, `place_prediction` (`#[ephemeral]`),
-  `settle_round` (commit), `undelegate_session`.
+- The Anchor program (`programs/market-blitz/`) is **deployed on
+  Solana devnet**: `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj`
+  (deploy tx
+  [`4rDHCxQV…`](https://explorer.solana.com/tx/4rDHCxQVZHPP84jDLvmPRgwccQ43GYozuMJKfdkv9RfTeFCVNFC3i6pWqSptZkGM1tJFFMFXFa6bbWugtqx6N5zH?cluster=devnet)).
+- A real session lifecycle has been executed end-to-end on the ER
+  (proof session
+  `6T2ecaUnZJ7RRwsjRhf4s2YG8RrQejGSH7cehUqTgyTS`):
+  `initialize_session` → `delegate_session` (base) →
+  `place_prediction` → `settle_round` + commit →
+  `undelegate_session` (ER), then verified back on the base layer.
+  Transaction links are in the README proof table and on the live
+  site. A second round has since run and committed (bankroll
+  $11,000, score 240, 2 rounds won at last check — the site reads
+  the live values).
+- The web panel reads the deployed program's session state live from
+  both layers (`lib/er.ts`) and can run a real on-chain round from
+  the browser (`lib/er-browser.ts`): throwaway devnet keypair →
+  MagicBlock RPC airdrop → initialize → delegate → predict →
+  settle on the live SOL price → commit → undelegate. Verified
+  end-to-end in a headless browser on 2026-12-17.
+- `scripts/devnet-er-test.mjs` runs the same lifecycle from Node
+  with the Anchor client.
 
-**NOT done (honestly):**
+**Honest limits:**
 
-- The Anchor program is **compiled but not yet deployed** (updated
-  2026-12-15, see §5): `market_blitz.so` (375 KB) builds cleanly and
-  its IDL is generated, but deployment is blocked on devnet SOL —
-  every no-login faucet route is closed or drained (details in
-  `docs/ER_ATTEMPT_2026-12-15.md`).
-- No account is delegated on Solana, no transaction is sent, no
-  wallet is connected. The game settles rounds off-chain on live
-  CoinGecko prices (the same data the UI shows).
-- The `place_prediction` / `settle_round` flow in the web app is
-  therefore still a simulation of the ER UX, not a live ER
-  integration. Nothing in the UI or docs claims otherwise. The
-  on-chain program and the devnet test script
-  (`scripts/devnet-er-test.mjs`) are ready to run the real flow the
-  moment the devnet wallet is funded.
+- The 5-round browser game is local and virtual; it mirrors the ER
+  lifecycle in the browser and is labelled that way. Browser game
+  rounds do not write on-chain — the on-chain path is the explicit
+  button above.
+- `settle_round` receives the outcome (`won`, `points`) from the
+  caller, resolved off-chain from the public CoinGecko price. The
+  program records and commits it; it does not verify the price. A
+  production build would verify a Pyth pull-feed inside the ER.
+- Everything on-chain is devnet test value. No mainnet deployment,
+  no real funds anywhere in this project.
 
-## 5. Build-window plan (15–22 Dec) to make it real
+## 5. How it got deployed (15–17 Dec)
 
-Status after the 2026-12-15 attempt (full log:
-`docs/ER_ATTEMPT_2026-12-15.md`):
+Full log: `docs/ER_ATTEMPT_2026-12-15.md`.
 
-1. ✅ Install Rust 1.85.0 + Solana 2.3.13 + Anchor 0.32.1 (prebuilt
-   Anchor binary). SBF builds use platform-tools v1.52 (rustc 1.89):
-   the v1.48 tools bundled with Solana 2.3.13 ship cargo 1.84, which
-   cannot parse current crates that require `edition2024`.
-2. ✅ Build the program. The draft's SDK calls were rewritten to the
-   real ephemeral-rollups-sdk 0.18 patterns (`#[ephemeral]` on the
-   program module, `#[delegate]` / `#[commit]` account contexts,
-   `MagicIntentBundleBuilder` for commit / commit-and-undelegate).
-   `market_blitz.so` (375 KB) compiles; IDL generated. Program ID:
-   `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj`.
-3. ⛔ Fund a devnet wallet from the faucet — **blocked**. The public
-   RPC airdrop faucet closed 2026-12-01 (HTTP 410); the official web
-   faucet now requires GitHub sign-in; the proof-of-work faucets are
-   drained. Devnet wallet `9TWw1e89jzjLkGyQWNWHM5coohJAV6b5eXshZAmQWtR2`
-   needs ~2.7 SOL (one 5 SOL request at faucet.solana.com covers it).
-4. ⏳ `anchor deploy --provider.cluster devnet` — attempted, fails
-   with insufficient funds until step 3 lands.
-5. ⏳ Wire the frontend to the real program (base
-   `https://rpc.magicblock.app/devnet`, ER
-   `https://devnet.magicblock.app`). The test client
-   (`scripts/devnet-er-test.mjs`) already implements the full flow
-   with `@magicblock-labs/ephemeral-rollups-sdk` 0.18; the web panel
-   keeps its honestly-labelled simulated mode until the flow is
-   verified live.
-6. ⏳ Test a full game on devnet: delegate → predict →
-   settle/commit → undelegate; verify on Solana Explorer (devnet).
-7. Keep the simulated mode as a fallback when the ER endpoint is
-   unreachable (the panel already labels it as simulated).
-8. Record the demo video against the devnet build.
+1. ✅ Toolchain: Rust 1.85.0 + Solana 2.3.13 + Anchor 0.32.1; SBF
+   builds use platform-tools v1.52 (rustc 1.89) because the bundled
+   v1.48 cargo 1.84 cannot parse `edition2024` crates.
+2. ✅ Program built against ephemeral-rollups-sdk 0.18
+   (`#[ephemeral]`, `#[delegate]` / `#[commit]` contexts,
+   `MagicIntentBundleBuilder`); IDL generated.
+3. ✅ Funding unblocked: the MagicBlock devnet RPC
+   (`https://rpc.magicblock.app/devnet`) serves `requestAirdrop`
+   (1 SOL per request) even though the public Solana faucet routes
+   were closed/drained.
+4. ✅ Deployed to devnet (sbpf v3) and the full lifecycle executed
+   and verified on both layers (see §4).
+5. ✅ Frontend wired to the real program; static site published at
+   https://ajfaysal.github.io/market-blitz/ — the ER panel shows
+   live state, proof transactions, and the browser on-chain round.
 
-Estimated cost: **0 SOL real money** (devnet only).
+Cost: **0 SOL real money** (devnet only).

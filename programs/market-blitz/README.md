@@ -1,21 +1,21 @@
-# market-blitz Anchor program — compiled, deploy pending faucet funding
+# market-blitz Anchor program — deployed on Solana devnet
 
-> **Status (2026-12-15): the program compiles; deployment is blocked
-> on devnet SOL.** `market_blitz.so` (375 KB) builds cleanly with
-> Anchor 0.32.1 + ephemeral-rollups-sdk 0.18 and the IDL is
-> generated, but every no-login devnet faucet route is closed or
-> drained, so the program is not on-chain yet and no account has
-> been delegated. Full attempt log: `docs/ER_ATTEMPT_2026-12-15.md`.
+> **Status (2026-12-17): deployed and executed on devnet.**
+> Program `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj` is live on
+> Solana devnet (sbpf v3, Anchor 0.32.1 + ephemeral-rollups-sdk
+> 0.18). A full session lifecycle has run against it:
+> `initialize_session` → `delegate_session` → `place_prediction`
+> (ER) → `settle_round` + commit (ER) → `undelegate_session` (ER),
+> verified back on the base layer. Proof session
+> `6T2ecaUnZJ7RRwsjRhf4s2YG8RrQejGSH7cehUqTgyTS`; transaction links
+> are in the repo README proof table and on the live site
+> (https://ajfaysal.github.io/market-blitz/).
 >
-> - Program ID (keypair in `target/deploy/`, gitignored):
->   `5EueNoTn2uWTwQPt9GHHRnufvR7h4y5WMHxrfeDUjAEj`
-> - Devnet wallet (`.devnet/wallet.json`, gitignored):
->   `9TWw1e89jzjLkGyQWNWHM5coohJAV6b5eXshZAmQWtR2` — needs ~2.7 SOL;
->   one 5 SOL request at https://faucet.solana.com (GitHub sign-in)
->   covers deploy + testing.
-> - Next commands once funded:
->   `anchor deploy --provider.cluster devnet --provider.wallet .devnet/wallet.json`
->   then `node scripts/devnet-er-test.mjs`.
+> Run the lifecycle again any time:
+> `node scripts/devnet-er-test.mjs` (wallet in `.devnet/wallet.json`,
+> gitignored; devnet SOL via `requestAirdrop` on
+> `https://rpc.magicblock.app/devnet`). The web app also runs the
+> same flow from the browser (`lib/er-browser.ts`).
 
 ## Design
 

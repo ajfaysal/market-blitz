@@ -59,7 +59,10 @@ async function sessionState(conn, label) {
   }
   let decoded = null;
   try {
-    decoded = baseProgram.coder.accounts.decode("gameSession", info.data);
+    // IDL account name is PascalCase ("GameSession"); the Anchor coder
+    // keys layouts by exact IDL name, so "gameSession" would throw
+    // "Unknown account" and silently decode to null (fixed 2026-12-16).
+    decoded = new anchor.BorshCoder(idl).accounts.decode("GameSession", info.data);
   } catch {
     /* delegated on base layer: data is zeroed by the delegation program */
   }
@@ -72,12 +75,45 @@ async function sessionState(conn, label) {
   return { info, decoded };
 }
 
+
+// Confirmation by HTTP polling: this environment's egress breaks
+// websocket subscriptions, so Anchor's .rpc() confirm times out even
+// when the transaction lands. Send raw and poll getSignatureStatuses.
+async function rpcConfirmed(conn, builder) {
+  const tx = await builder.transaction();
+  tx.feePayer = wallet.publicKey;
+  const { blockhash } = await conn.getLatestBlockhash("confirmed");
+  tx.recentBlockhash = blockhash;
+  tx.sign(wallet);
+  const sig = await conn.sendRawTransaction(tx.serialize(), {
+    skipPreflight: false,
+    preflightCommitment: "confirmed",
+  });
+  for (let i = 0; i < 60; i++) {
+    const st = await conn.getSignatureStatuses([sig], { searchTransactionHistory: true });
+    const v = st.value[0];
+    if (v?.err) throw new Error(`tx ${sig} failed: ${JSON.stringify(v.err)}`);
+    if (v && (v.confirmationStatus === "confirmed" || v.confirmationStatus === "finalized")) return sig;
+    await sleep(1000);
+  }
+  throw new Error(`tx ${sig} not confirmed within 60s (poll)`);
+}
+
 async function main() {
   console.log("program:", programId.toBase58());
   console.log("wallet:", wallet.publicKey.toBase58());
   console.log("session PDA:", sessionPda.toBase58());
 
-  const balance = await base.getBalance(wallet.publicKey);
+  let balance;
+  try {
+    balance = await base.getBalance(wallet.publicKey);
+  } catch (err) {
+    console.error(
+      `STOP: could not reach base RPC ${BASE_RPC} (${err.message ?? err}). ` +
+        "Check network/RPC and re-run; no transaction was sent.",
+    );
+    process.exit(2);
+  }
   console.log("wallet balance:", balance / LAMPORTS_PER_SOL, "SOL");
   if (balance < 0.05 * LAMPORTS_PER_SOL) {
     console.error(
@@ -97,18 +133,25 @@ async function main() {
     process.exit(2);
   }
 
-  // Validator identity from the ER endpoint itself.
-  const identity = await er.getIdentity().catch(() => null);
+  // Validator identity from the ER endpoint itself. web3.js Connection
+  // has no getIdentity(), so call the JSON-RPC method directly.
+  const identity = await fetch(ER_RPC, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getIdentity", params: [] }),
+  })
+    .then((r) => r.json())
+    .then((j) => j.result ?? null)
+    .catch(() => null);
   const validator = identity ? new PublicKey(identity.identity) : null;
   console.log("ER validator:", validator?.toBase58() ?? "(none — delegation program picks)");
 
   // 1. initialize_session (base layer)
   const existing = await base.getAccountInfo(sessionPda);
   if (!existing) {
-    const sig = await baseProgram.methods
+    const sig = await rpcConfirmed(base, baseProgram.methods
       .initializeSession()
-      .accountsPartial({ session: sessionPda, player: wallet.publicKey })
-      .rpc();
+      .accountsPartial({ session: sessionPda, player: wallet.publicKey }));
     console.log("initialize_session:", sig, explorer(sig));
   } else {
     console.log("initialize_session: session already exists, skipping");
@@ -118,10 +161,9 @@ async function main() {
   // 2. delegate_session (base layer)
   const beforeDelegate = await base.getAccountInfo(sessionPda);
   if (!beforeDelegate.owner.equals(DELEGATION_PROGRAM_ID)) {
-    const sig = await baseProgram.methods
+    const sig = await rpcConfirmed(base, baseProgram.methods
       .delegateSession(30_000, validator)
-      .accountsPartial({ payer: wallet.publicKey, session: sessionPda })
-      .rpc();
+      .accountsPartial({ payer: wallet.publicKey, session: sessionPda }));
     console.log("delegate_session:", sig, explorer(sig));
   } else {
     console.log("delegate_session: already delegated, skipping");
@@ -129,22 +171,36 @@ async function main() {
   await sessionState(base, "base after delegate");
 
   // 3. place_prediction (ER)
-  const sigPredict = await erProgram.methods
-    .placePrediction(true, new anchor.BN(500))
-    .accountsPartial({ session: sessionPda, player: wallet.publicKey })
-    .rpc();
+  // The ER clone of the session can take a few seconds to appear after
+  // the base-layer delegation confirms, so retry briefly instead of
+  // failing the whole run on the first ER transaction.
+  let sigPredict = null;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      sigPredict = await rpcConfirmed(er, erProgram.methods
+        .placePrediction(true, new anchor.BN(500))
+        .accountsPartial({ session: sessionPda, player: wallet.publicKey }));
+      break;
+    } catch (err) {
+      if (attempt === 10) throw err;
+      console.log(
+        `place_prediction attempt ${attempt} failed (${err.message ?? err}); ` +
+          "waiting for ER delegation to propagate…",
+      );
+      await sleep(3000);
+    }
+  }
   console.log("place_prediction (ER):", sigPredict);
   await sessionState(er, "ER after predict");
 
   // 4. settle_round + commit (ER)
-  const sigSettle = await erProgram.methods
+  const sigSettle = await rpcConfirmed(er, erProgram.methods
     .settleRound(true, new anchor.BN(120))
     .accountsPartial({
       payer: wallet.publicKey,
       session: sessionPda,
       magicContext: MAGIC_CONTEXT_ID,
-    })
-    .rpc();
+    }));
   console.log("settle_round+commit (ER):", sigSettle);
   await sessionState(er, "ER after settle");
 
@@ -156,20 +212,21 @@ async function main() {
   }
 
   // 5. undelegate_session (ER) — final commit + ownership restore
-  const sigUndelegate = await erProgram.methods
+  const sigUndelegate = await rpcConfirmed(er, erProgram.methods
     .undelegateSession()
     .accountsPartial({
       payer: wallet.publicKey,
       session: sessionPda,
       magicContext: MAGIC_CONTEXT_ID,
-    })
-    .rpc();
+    }));
   console.log("undelegate_session (ER):", sigUndelegate);
 
+  let undelegated = false;
   for (let i = 0; i < 30; i++) {
     const info = await base.getAccountInfo(sessionPda);
     if (info && info.owner.equals(programId)) {
       console.log(`undelegation finalized on base after ~${(i + 1) * 2}s`);
+      undelegated = true;
       break;
     }
     await sleep(2000);
@@ -180,6 +237,15 @@ async function main() {
       `RESULT: bankroll=${final.decoded.bankroll} score=${final.decoded.score} ` +
         `rounds=${final.decoded.roundsPlayed} won=${final.decoded.roundsWon}`,
     );
+  }
+  if (!undelegated || !final?.decoded) {
+    console.error(
+      "INCOMPLETE: undelegation did not finalize on base within ~60s " +
+        "and/or final state could not be decoded. The transaction " +
+        "signatures printed above may still be valid ER evidence — " +
+        "check the session account on the explorer before re-running.",
+    );
+    process.exitCode = 1;
   }
   console.log("session account:", `https://explorer.solana.com/address/${sessionPda.toBase58()}?cluster=devnet`);
 }
